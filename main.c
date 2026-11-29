@@ -6,9 +6,10 @@
  */
 
 
-#include "xc.h"
+#include <xc.h>
 
 #include "display.h"
+#include "delay.h"
 
 #pragma config ICS = PGx1          // Comm Channel Select (Emulator EMUC1/EMUD1 pins are shared with PGC1/PGD1)
 #pragma config FWDTEN = OFF        // Watchdog Timer Enable (Watchdog Timer is disabled)
@@ -34,10 +35,14 @@ uint16_t colors[3] = {0xF800, 0x07E0, 0x001F};
 int main(void) {
     setup();
 
-    int count = 0;
+    display_clear(0x00);
+    uint8_t random[2] = {254, 0};
+    display_string("Hello World!", 50, 50);        
+    display_string("Text Actually Works @#$%", 50, 60);        
     while(1){
-        display_clear(colors[count]);
-        count = (count + 1) % 3;
+        display_string(&random, 50, 70);
+        (*random)++;
+        delay_ms(100);
     };
     return 0;
 }
