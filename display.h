@@ -14,14 +14,29 @@
 
 // Configures SPI2 for communicating with a ILI9341 display controller
 void display_init(void);
+
+// Resets display
 void display_reset(void);
+
+// Begins a draw
+// This means configuring spi to 16 bit mode and setting dc to data and cs to active.
 void display_start_draw(void);
+
+// End Draw
+// Resets spi to 8 bit and dc and cs to command and low respectively.
 void display_end_draw(void);
+
 void display_set_cursor(uint16_t x, uint16_t y);
+
 void display_set_character_cell(uint16_t x, uint16_t y);
+
 void display_write_pixel(uint16_t color);
+
 void display_clear(uint16_t color);
+
+//TODO(david): maybe make an enum of common cmd values?
 void display_cmd(uint8_t dc, uint8_t cmd);
-void display_string(const uint8_t *str, uint16_t x, uint16_t y);
+
+void display_string(const uint8_t *str, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg);
 
 #endif

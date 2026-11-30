@@ -37,10 +37,10 @@ int main(void) {
 
     display_clear(0x00);
     uint8_t random[2] = {254, 0};
-    display_string("Hello World!", 50, 50);        
-    display_string("Text Actually Works @#$%", 50, 60);        
+    display_string("Hello World!", 50, 0, colors[0], 0x0000);        
+    display_string("Text Actually Works @#$%", 50, 10, colors[1], colors[2]);        
     while(1){
-        display_string(&random, 50, 70);
+        display_string(&random, 50, 20, 0xffff, 0x0000);
         (*random)++;
         delay_ms(100);
     };

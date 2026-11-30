@@ -45,6 +45,8 @@ void display_pin_config(void) {
     _SPI2IF = 0;
 }
 
+//TODO(david): could this be operated in away where the spi is always on 16 bit mode instead of 8 bit?
+// Idea, send nop + command, data + data, data + nop
 void display_cmd(uint8_t dc, uint8_t cmd) {
     DISPLAY_DC = dc;    
     DISPLAY_CS = 0;
@@ -55,7 +57,6 @@ void display_cmd(uint8_t dc, uint8_t cmd) {
     DISPLAY_CS = 1;
 }
 
-
 void display_reset(void) {
     DISPLAY_CS = 1;
     delay_ms(100);
@@ -65,6 +66,7 @@ void display_reset(void) {
     delay_ms(130);
 }
 
+//TODO(david): kill this function or add an api to write character by character (could be queue style)
 void display_set_character_cell(uint16_t x, uint16_t y) {
     display_cmd(0, 0x2a);
     display_cmd(1, x>>8);
@@ -110,19 +112,22 @@ void display_set_cursor(uint16_t x, uint16_t y) {
     display_cmd(1, DISPLAY_HEIGHT-1);
 }
 
-void display_string(const uint8_t* str, uint16_t x, uint16_t y) {
-    display_set_window(x, y, x+8*strlen(str), y+8);
+void display_string(const uint8_t* str, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg) {
+    uint16_t len = strlen(str);
+
+    display_set_window(x, y, x+8*len, y+8);
     display_start_draw();
     // Because the writing window is a rectangle size of the sentence, we cant
     // rely on the auto wrapping of the writing window, so the sentence is written row by row of the sentence,
-    // rather by character by character
+    // rather than by character by character
     for (int i = 0; i < 8; i++) {
+        // FIX(david): Using len rather than strlen somehow breaks (maybe strlen takes enough time for smth to happen?)
         for (int c = 0; c < strlen(str); c++) {   
             for (int j = 0; j < 8; j++) {
                 if (console_font_8x8[(str[c]*8)+i] & (0x80 >> j)) {
-                    display_write_pixel(0xffff);
+                    display_write_pixel(fg);
                 } else {
-                    display_write_pixel(0x0000);
+                    display_write_pixel(bg);
                 }
             }   
         }
@@ -158,6 +163,7 @@ void display_write_pixel(uint16_t color) {
 }
 
 void display_clear(uint16_t color) {
+    //TODO(david): this needs to make sure that the writing window is actually the entire screen. (maybe track the current window?)
     display_start_draw();
 
     for (int i = 0; i < 320; i++) {
