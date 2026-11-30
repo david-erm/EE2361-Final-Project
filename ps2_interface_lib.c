@@ -1,96 +1,120 @@
 /*
- * File:   ps2_interface__lib.c
- * Author: raleigh
+ * File:   ps2.c
+ * Author: aruna
  *
- * Created on November 15, 2026, 2:38 PM
+ * Created on November 9, 2026, 5:29 PM
  */
-
-
 #include "xc.h"
-#include "stdbool.h"
+#include "delay.h"
+#include "ps2_interface_lib.h"
+#include "display.h"
+#include "ps2_keyboard_to_lcd.h"
+// I am working on the software input translation + hardware output display side of things.
+// all I need to do is to take ralights input
+// and pass it to david's display_cmd
+// void display_cmd(uint8_t dc, uint8_t cmd) {
 
-
-volatile uint8_t buffer[256] = {0};
-volatile uint8_t endPos = 0;
-volatile uint8_t readPos = 0;
-
-volatile uint8_t currByte = 0;
-volatile uint8_t bitPos = 255; //start bit is considered position 255, wraps around to 0-7 for faster interrupt
-volatile uint8_t parityCounter = 0; //counts each 1 to make parity detection easier
-
-
-
-
-void ps2_interface_setup(){ //sets up the PS/2 interface
-    //LATB7-8 stay low
-    _LATB7 = 0;
-    _LATB8 = 0;
-    
-    //TRISB7-8 = 1: PS/2-controlled
-    //TRISB7-8 = 0: LOW for sending commands to the PS/2 device
-    _TRISB7 = 1;
-    _TRISB8 = 1;
-    
-    //INT0 interrupt setup (RB7)
-    _INT0IF = 0;    //clear flag
-    _INT0EP = 1;    //trigger on negative edge
-    _INT0IP = 6;    //second-highest priority
-    _INT0IE = 1;    //enable interrupt
-    
-    //TMR 5 setup
-    TMR5 = 0;
-    T5CONbits.TCKPS = 0;
-    PR5 = 3999;    //200us
-    T5CONbits.TON = 1;
-    _T5IP = 7;  //highest interrupt priority
-    _T5IE = 0;  //don't enable interrupt for now
-    _T5IF = 0;
-}
-
-void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //triggers every negative PS/2 Clock edge
-    TMR5 = 0;
-    _T5IE = 1;
-    
-    if (bitPos < 8){
-        currByte = currByte | (_RB8 << bitPos++);
-        parityCounter++;
-    }
-    else if (bitPos == 255){
-        bitPos++;
-    }
-    else if (bitPos == 8){  //odd parity bit detection
-        parityCounter += _RB8;
-        if (!(parityCounter & 1)){  //if no odd parity
-            _T5IE = 0;
-            currByte = 0;
-            bitPos = 255;
-        }
-        else {
-            bitPos++;
-        }
-    }
-    else { //if bitPos == 9
-        _T5IE = 0;
-        if (_RB8){  //stop bit successful
-            buffer[endPos++] = currByte;
-        }
-        currByte = 0;
-        bitPos = 255;
+#define MAXBUFFERSIZE 16 // in a sentence, what are the chances someone is typing a 15 letter word? 
+// this gives enough time for the buffer to process and circulate new words.
+// the 15 letters will process in nanoseconds and be ready for the next word.
+// and even if you type in a 20 letter word, the circular buffer
+// will be able to account for that by 
+// volatile long int start_of_buffer = 0; // we need this because the start of the buffer
+// volatile long int end_of_buffer = 0; // we need this to check if the ending element of the output translation buffer is null
+// volatile char processed_character = " ";
+volatile char buffer_of_chars[MAXBUFFERSIZE]; // circ buff
+// volatile long int processing_buffer[];
+volatile int buffer_indx;
+// first, you call init buffer
+// then you call process bytes
+// then you call init_timer_3
+// once the timer is done, it goes to interrupt which calls the print string functionand prints out the items that were in 
+// the buffer at that time.
+/*
+ Method:
+ Purpose:
+ Parameters:
+ Returns:
+ */
+void init_buffer(void) {
+    int i ; // clear up the buffer so that it doesn't have junk values. the only issue is that it may print null characters.
+    for (i = 0; i < MAXBUFFERSIZE; i++)
+    {
+        buffer_of_chars[i] = '\0';
     }
 }
-
-void __attribute__((__interrupt__,__auto_psv__)) _T5Interrupt(void){    //only triggers if too much time passes between bits
-    _T5IF = 0;
-    _T5IE = 0;
-    currByte = 0;
-    bitPos = 255;
+/*
+ Method:
+ Purpose:
+ Parameters:
+ Returns:
+ */
+void init_timer_3 (void) { // use timer3
+    TMR3 = 0;
+    T3CON = 0;
+    T3CONbits.TCKPS = 0b00; // no presecaler needed for one second.
+    PR3= 1599; // i am going to send out the output every 0.1 millisecond.
+    _T3IF = 0; // turn off flag
+    _T3IE = 0; // turn off interrupt
+    _T3IE = 1; // turn on interrupt
+    T3CONbits.TON = 1; // turn on timer
 }
-
-uint8_t read_scan_code(void){
-    if (readPos == endPos){
-        return 0x80;    //unused scan code in PS/2 to signify that the buffer is empty
+//void putVal (int newValue) { // putval and process bytes do the same thing.
+//    int ovChecker = buffer_indx + 1;
+//    if (ovChecker > MAXBUFFERSIZE - 1)  { // if we have 16 and the next one will overflow
+//        buffer_indx = buffer_indx % MAXBUFFERSIZE; // 16 % 15 = 1
+//    }
+//    buffer_of_chars[buffer_indx++] = newValue; // i get it. it's where the new value will always go; 1 more than the previous one.
+//}
+/*
+ Method:
+ Purpose:
+ Parameters:
+ Returns:
+ */
+void processBytes(int buffer_indx){ // take the bits from input and convert them to output
+    // i need the buffer + the index that it's at right now.
+   // im going to use polling for that part.   
+    // convert his scan code to ASCII? what am i expecting?
+    char rawbyte = '\0';
+    char processed = '\0';
+    int ovChecker = buffer_indx + 1; // circ buffer logic
+    if (ovChecker > MAXBUFFERSIZE - 1)  { // if we have 1023 and the next one will overflow
+           buffer_indx = buffer_indx % MAXBUFFERSIZE;
     }
-    else {
-        return(buffer[readPos++]);  //return actual scan code otherwise
+    while (rawbyte != 0x80) {
+        rawbyte = read_scan_code();
+        // do processing here of input buffer at i, depending on what his scan code is.
+        processed =  (rawbyte); // do processing here of input buffer at i, depending on what his scan code is.
+                // once done processing, assign that value to temp.
+        buffer_of_chars[buffer_indx] = processed; // send the processed items to the buffer_of_chars
+        rawbyte = '\0'; // reset the raw byte. it's already processed.
+        processed = '\0';
+        buffer_indx++; // move on to the next element
+        // the only issue with this right now is that it will write the end of buffer character. will fix this as we go.
     }
+    // once done, send it to printConvertedStr characters, to david's method
+}
+/*
+ Method:
+ Purpose:
+ Parameters:
+ Returns:
+ */
+void printConvertedStr (const char * str) { // 
+    int i;
+    for (int i = 0; i < buffer_indx; i++) {
+        display_string(*str); // this will be the display_character because there is a command and data byte
+        str++;
+    }
+}
+/*
+ Method:
+ Purpose:
+ Parameters:
+ Returns:
+ */
+void __attribute__((__interrupt__, __auto_psv__)) _T3Interrupt(void) { // we need to send the outputs on a timer.
+    _T3IF = 0;
+    printConvertedStr();
 }
