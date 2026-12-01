@@ -10,14 +10,15 @@
 #include "display.h"
 #include "ps2_keyboard_to_lcd.h"
 // I am working on the software input translation + hardware output display side of things.
-// all I need to do is to take raleighs input
+// all I need to do is to take ralights input
 // and pass it to david's display_cmd
 // void display_cmd(uint8_t dc, uint8_t cmd) {
+
 #define MAXBUFFERSIZE 16 // in a sentence, what are the chances someone is typing a 15 letter word? 
 // this gives enough time for the buffer to process and circulate new words.
 // the 15 letters will process in nanoseconds and be ready for the next word.
 // and even if you type in a 20 letter word, the circular buffer
-// will be able to account for that 
+// will be able to account for that by 
 // volatile long int start_of_buffer = 0; // we need this because the start of the buffer
 // volatile long int end_of_buffer = 0; // we need this to check if the ending element of the output translation buffer is null
 // volatile char processed_character = " ";
@@ -25,8 +26,8 @@ volatile char buffer_of_chars[MAXBUFFERSIZE]; // circ buff
 // volatile long int processing_buffer[];
 volatile int buffer_indx;
 // first, you call init buffer
-// then you call process bytes
 // then you call init_timer_3
+// then you call process bytes
 // once the timer is done, it goes to interrupt which calls the print string functionand prints out the items that were in 
 // the buffer at that time.
 /*
@@ -72,20 +73,29 @@ void init_timer_3 (void) { // use timer3
  Returns:
  */
 void processBytes(int buffer_indx){ // take the bits from input and convert them to output
+    // q, 1, z
     // i need the buffer + the index that it's at right now.
    // im going to use polling for that part.   
     // convert his scan code to ASCII? what am i expecting?
+
     char rawbyte = '\0';
-    char processed = '\0';
+    char processed;
     int ovChecker = buffer_indx + 1; // circ buffer logic
     if (ovChecker > MAXBUFFERSIZE - 1)  { // if we have 1023 and the next one will overflow
            buffer_indx = buffer_indx % MAXBUFFERSIZE;
     }
     while (rawbyte != 0x80) {
-        rawbyte = read_scan_code();
+        // scan in the raw byte
         // do processing here of input buffer at i, depending on what his scan code is.
-        processed =  (rawbyte | !any_offset!); // do processing here of input buffer at i, depending on what his scan code is.
-                // once done processing, assign that value to temp.
+        if (rawbyte == 0x15) {
+            processed = 'q';
+        }
+        else if (rawbyte = 0x16) {
+            processed = '1';
+        }
+        else if (rawbyte = 0x1A) {
+            processed = 'z';
+        }                // once done processing, assign that value to temp.
         buffer_of_chars[buffer_indx] = processed; // send the processed items to the buffer_of_chars
         rawbyte = '\0'; // reset the raw byte. it's already processed.
         processed = '\0';
@@ -100,12 +110,8 @@ void processBytes(int buffer_indx){ // take the bits from input and convert them
  Parameters:
  Returns:
  */
-void printConvertedStr (const char * str) { // 
-    int i;
-    for (int i = 0; i < buffer_indx; i++) {
-        display_string(*str); // this will be the display_character because there is a command and data byte
-        str++;
-    }
+void printConvertedStr (const char buffer_of_chars) { // 
+    display_string(buffer_of_chars, 50, 0, 0xF000, 0xF000, 2);
 }
 /*
  Method:
