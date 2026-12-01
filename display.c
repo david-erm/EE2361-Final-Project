@@ -112,19 +112,21 @@ void display_set_cursor(uint16_t x, uint16_t y) {
     display_cmd(1, DISPLAY_HEIGHT-1);
 }
 
-void display_string(const uint8_t* str, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg) {
+void display_string(const uint8_t* str, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg, uint16_t scale) {
     uint16_t len = strlen(str);
 
-    display_set_window(x, y, x+8*len, y+8);
+    // TODO(david): safeguard against the string overflowing the window 
+    display_set_window(x, y, x+8*scale*len, y+8*scale);
     display_start_draw();
     // Because the writing window is a rectangle size of the sentence, we cant
     // rely on the auto wrapping of the writing window, so the sentence is written row by row of the sentence,
     // rather than by character by character
-    for (int i = 0; i < 8; i++) {
+    // TODO(david): Scaling could probably be implemented smarter than this
+    for (int i = 0; i < 8*scale; i++) {
         // FIX(david): Using len rather than strlen somehow breaks (maybe strlen takes enough time for smth to happen?)
-        for (int c = 0; c < strlen(str); c++) {   
-            for (int j = 0; j < 8; j++) {
-                if (console_font_8x8[(str[c]*8)+i] & (0x80 >> j)) {
+        for (int c = 0; c < len; c++) {   
+            for (int j = 0; j < 8*scale; j++) {
+                if (console_font_8x8[(str[c]*8)+(i/scale)] & (0x80 >> (j/scale))) {
                     display_write_pixel(fg);
                 } else {
                     display_write_pixel(bg);

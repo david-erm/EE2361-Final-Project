@@ -36,13 +36,18 @@ int main(void) {
     setup();
 
     display_clear(0x00);
-    uint8_t random[2] = {254, 0};
-    display_string("Hello World!", 50, 0, colors[0], 0x0000);        
-    display_string("Text Actually Works @#$%", 50, 10, colors[1], colors[2]);        
+    uint8_t* test = "This is a test";
+    display_string("Hello World!", 50, 0, colors[0], 0x0000, 2);        
+    display_string("Text Actually Worksj", 50, 20, colors[1], colors[2], 1);        
+    display_string("WPM 53", DISPLAY_WIDTH - 96, 220, colors[1], 0x00, 2);
+    // delay_ms(5000);
+    // display_set_window(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    // display_clear(0x00);
+    int count = 0;
     while(1){
-        display_string(&random, 50, 20, 0xffff, 0x0000);
-        (*random)++;
-        delay_ms(100);
+        //TODO(david): display_clear here is choppy because the same pixels are updated twice. dirty cell structure?
+        display_string(test+count, (DISPLAY_WIDTH-16*(strlen(test)-count))/2, 40, 0xffff, 0x0000, 2);
+        count = (count+1)%5;
     };
     return 0;
 }
