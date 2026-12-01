@@ -6,6 +6,11 @@
                    projectFiles="true">
       <itemPath>display.h</itemPath>
       <itemPath>delay.h</itemPath>
+<<<<<<< HEAD
+=======
+      <itemPath>ps2_interface_lib.h</itemPath>
+      <itemPath>ps2_ascii_lut.h</itemPath>
+>>>>>>> origin/ps2-interface-lib
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -22,6 +27,11 @@
       <itemPath>main.c</itemPath>
       <itemPath>display.c</itemPath>
       <itemPath>delay.s</itemPath>
+<<<<<<< HEAD
+=======
+      <itemPath>ps2_interface_lib.c</itemPath>
+      <itemPath>ps2_ascii_lut.c</itemPath>
+>>>>>>> origin/ps2-interface-lib
     </logicalFolder>
   </logicalFolder>
   <projectmakefile>Makefile</projectmakefile>
