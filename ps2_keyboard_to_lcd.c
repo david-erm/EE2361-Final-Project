@@ -110,7 +110,7 @@ void processBytes(int buffer_indx){ // take the bits from input and convert them
  Parameters:
  Returns:
  */
-void printConvertedStr (const char buffer_of_chars) { // 
+void printConvertedStr (const char * buffer_of_chars) { // 
     display_string(buffer_of_chars, 50, 0, 0xF000, 0xF000, 2);
 }
 /*
@@ -121,5 +121,5 @@ void printConvertedStr (const char buffer_of_chars) { //
  */
 void __attribute__((__interrupt__, __auto_psv__)) _T3Interrupt(void) { // we need to send the outputs on a timer.
     _T3IF = 0;
-    printConvertedStr();
+    printConvertedStr(buffer_of_chars);
 }
