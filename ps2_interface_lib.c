@@ -10,12 +10,13 @@
 #include "stdbool.h"
 
 
-volatile uint8_t buffer[256] = {0};
-volatile uint8_t endPos = 0;
-volatile uint8_t readPos = 0;
+volatile uint8_t buffer[256] = {0}; //circular buffer for storing scan codes;
+                                    //using a size of 256 allows for rollover without a bitmask
+volatile uint8_t endPos = 0;    //circular buffer tail
+volatile uint8_t readPos = 0;   //circular buffer head
 
-volatile uint8_t currByte = 0;
-volatile uint8_t bitPos = 255; //start bit is considered position 255, wraps around to 0-7 for faster interrupt
+volatile uint8_t currByte = 0;  
+volatile uint8_t bitPos = 255;  //start bit is considered position 255, wraps around to 0-7 for faster interrupt
 volatile uint8_t parityCounter = 0; //counts each 1 to make parity detection easier
 
 
@@ -41,22 +42,26 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
     TMR5 = 0;
     T5CONbits.TCKPS = 0;
     PR5 = 3999;    //200us
-    T5CONbits.TON = 1;
+
+    T5CONbits.TON = 1;  //timer on, doesn't matter as long as keyboard
     _T5IP = 7;  //highest interrupt priority
     _T5IE = 0;  //don't enable interrupt for now
     _T5IF = 0;
 }
 
 void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //triggers every negative PS/2 Clock edge
-    TMR5 = 0;
-    _T5IE = 1;
+    TMR5 = 0;   //reset TMR5 to 0 to reset inter-bit timer
+    _T5IE = 1;  //ensure TMR5 interrupt is enabled
     
-    if (bitPos < 8){
+    if (bitPos < 8){    //during data byte transmission, ordered first because it's the most common
         currByte = currByte | (_RB8 << bitPos++);
-        parityCounter++;
+        parityCounter += _RB8;
     }
-    else if (bitPos == 255){
-        bitPos++;
+    else if (bitPos == 255){    //Start byte (should be LOW)
+        if(!_RB8){  //if start bit is actually LOW
+            bitPos++;
+        }
+        _T5IE = 0;  //stop timer otherwise
     }
     else if (bitPos == 8){  //odd parity bit detection
         parityCounter += _RB8;
@@ -93,4 +98,8 @@ uint8_t read_scan_code(void){
     else {
         return(buffer[readPos++]);  //return actual scan code otherwise
     }
+}
+
+void send_scan_code(void){
+
 }
