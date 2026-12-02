@@ -9,32 +9,25 @@
 #include "ps2_interface_lib.h"
 #include "display.h"
 #include "ps2_keyboard_to_lcd.h"
-// I am working on the software input translation + hardware output display side of things.
-// all I need to do is to take ralights input
-// and pass it to david's display_cmd
-// void display_cmd(uint8_t dc, uint8_t cmd) {
-
+// uint8_t = char data type
+// you can use a specific null character besides \0, choose a character that is not going to be sent by the hardware.
 #define MAXBUFFERSIZE 16 // in a sentence, what are the chances someone is typing a 15 letter word? 
 // this gives enough time for the buffer to process and circulate new words.
 // the 15 letters will process in nanoseconds and be ready for the next word.
 // and even if you type in a 20 letter word, the circular buffer
 // will be able to account for that by 
-// volatile long int start_of_buffer = 0; // we need this because the start of the buffer
-// volatile long int end_of_buffer = 0; // we need this to check if the ending element of the output translation buffer is null
-// volatile char processed_character = " ";
 volatile char buffer_of_chars[MAXBUFFERSIZE]; // circ buff
-// volatile long int processing_buffer[];
-volatile int buffer_indx;
+volatile int buffer_indx = 0;
+volatile char rawbyte = '\0';
+volatile int ovChecker = 0; // circ buffer logic
 // first, you call init buffer
-// then you call init_timer_3
 // then you call process bytes
-// once the timer is done, it goes to interrupt which calls the print string functionand prints out the items that were in 
-// the buffer at that time.
+// then process bytes will call the function to display a string.
 /*
- Method:
- Purpose:
- Parameters:
- Returns:
+ Method: init_buffer
+ Purpose: This method fills the buffer with a null value at each element.
+ Parameters: void
+ Returns: void
  */
 void init_buffer(void) {
     int i ; // clear up the buffer so that it doesn't have junk values. the only issue is that it may print null characters.
@@ -44,82 +37,80 @@ void init_buffer(void) {
     }
 }
 /*
- Method:
- Purpose:
- Parameters:
- Returns:
+ Method: processBytes
+ Purpose: We are polling for the 0x80 character from the input buffer (that comes from the keyboard) of scan codes (keys on the keyboard = scan codes in hex). 
+ *        That means the end of the input buffer has been reached.
+ *        We read in the scan code. We need to convert that to a letter. If a scan code matches, that was the letter that was pressed. If not, the default is a semicolon.
+ *        The default character is not put into the buffer to be sent to the LCD because the default is not a key, or it could be that a key wasn't even pressed.
+ *        We put in the processed letter.
+ *        This whole process repeats until a 0x80 character is encountered from the input buffer (the keyboard inputs).
+ *        Once the end is reached, then the while loop is exited.
+ *        The rawbyte is set to 0 because more values are not being scanned, and its good practice instead of having a stale value from before upon next execution.
+ *        THIS buffer (the one that is to be sent to the LCD) is null terminated to indicate the end of the buffer. That way the LCD code knows when to stop printing.
+ *        Then, the finalized buffer of keys that were pressed (all scan codes converted to letters) is sent to the printConvertedStr method.
+ Parameters: void
+ Returns: void
  */
-void init_timer_3 (void) { // use timer3
-    TMR3 = 0;
-    T3CON = 0;
-    T3CONbits.TCKPS = 0b00; // no presecaler needed for one second.
-    PR3= 1599; // i am going to send out the output every 0.1 millisecond.
-    _T3IF = 0; // turn off flag
-    _T3IE = 0; // turn off interrupt
-    _T3IE = 1; // turn on interrupt
-    T3CONbits.TON = 1; // turn on timer
-}
-//void putVal (int newValue) { // putval and process bytes do the same thing.
-//    int ovChecker = buffer_indx + 1;
-//    if (ovChecker > MAXBUFFERSIZE - 1)  { // if we have 16 and the next one will overflow
-//        buffer_indx = buffer_indx % MAXBUFFERSIZE; // 16 % 15 = 1
-//    }
-//    buffer_of_chars[buffer_indx++] = newValue; // i get it. it's where the new value will always go; 1 more than the previous one.
-//}
-/*
- Method:
- Purpose:
- Parameters:
- Returns:
- */
-void processBytes(int buffer_indx){ // take the bits from input and convert them to output
-    // q, 1, z
-    // i need the buffer + the index that it's at right now.
+void processBytes(void){ // take the bits from input and convert them to output
    // im going to use polling for that part.   
-    // convert his scan code to ASCII? what am i expecting?
-
-    char rawbyte = '\0';
-    char processed;
-    int ovChecker = buffer_indx + 1; // circ buffer logic
-    if (ovChecker > MAXBUFFERSIZE - 1)  { // if we have 1023 and the next one will overflow
-           buffer_indx = buffer_indx % MAXBUFFERSIZE;
-    }
-    while (rawbyte != 0x80) {
+    char processed = '\0';
+    while (rawbyte != 0x80) { // while the ending code was not passed to me
+        if (ovChecker > MAXBUFFERSIZE - 1)  { // if we have the overflow checker as greater than 15
+           buffer_indx = buffer_indx % MAXBUFFERSIZE; // wrap around the buffer index. start from 0.
+        }
+        rawbyte = read_scan_code(); 
         // scan in the raw byte
         // do processing here of input buffer at i, depending on what his scan code is.
         if (rawbyte == 0x15) {
             processed = 'q';
+            buffer_of_chars[buffer_indx] = processed; // send the processed items to the buffer_of_chars
+
         }
-        else if (rawbyte = 0x16) {
+        else if (rawbyte == 0x16) {
             processed = '1';
+            buffer_of_chars[buffer_indx] = processed; // send the processed items to the buffer_of_chars
+
         }
-        else if (rawbyte = 0x1A) {
+        else if (rawbyte == 0x1A) {
             processed = 'z';
-        }                // once done processing, assign that value to temp.
-        buffer_of_chars[buffer_indx] = processed; // send the processed items to the buffer_of_chars
-        rawbyte = '\0'; // reset the raw byte. it's already processed.
-        processed = '\0';
+            buffer_of_chars[buffer_indx] = processed; // send the processed items to the buffer_of_chars
+
+        }              
+        else { // else if we have anything else besides 0x80
+           processed = ';'; // this is the default character, if none of the keys match or if nothing was pressed at all
+           // if nothing works, uncomment this: buffer_of_chars[buffer_indx] = processed;
+        }
+        processed = '\0'; // you can leave this here.
         buffer_indx++; // move on to the next element
+        ovChecker = buffer_indx + 1; // overflow checking! this is just a flag.
         // the only issue with this right now is that it will write the end of buffer character. will fix this as we go.
     }
     // once done, send it to printConvertedStr characters, to david's method
+    rawbyte = '\0'; // movoe this here to avoid the while statement not hitting 0x80.
+    buffer_of_chars[buffer_indx] = '\0'; // if we got here that means end of buffer character was reached rrom the keyboard, and so that means
+    // at my CURRENT buffer_indx, I null-terminate it
+    // and send it out
+    printConvertedStr(buffer_of_chars); // send it all to the LCD
+    // buffer_indx = 0; ? do we reset this after? I am just going to leave that here.
+    // add a line of code where the null is checked for
+    
 }
 /*
- Method:
- Purpose:
- Parameters:
- Returns:
+ * So far, there is bytes to read from buffer. In the future, add other methods to separately:
+ * initialize
+ * reset
+ * print from buffer
+ Instead of having a method call within a method, which can be risky (calling printConvertedStr inside processBytes()
+ */
+/*
+ Method: printConvertedStr
+ Purpose: This method takes in the processed buffer, and sends that to the LCD. The buffer is null terminated, so that means the end of the buffer
+ *        (when to stop printing) is known.
+ *        The buffer, along with other necessary information for the LCD (color, position, size of font) is sent to the LCD.
+ Parameters: const char * (the pointer to the buffer)
+ Returns: void
  */
 void printConvertedStr (const char * buffer_of_chars) { // 
-    display_string(buffer_of_chars, 50, 0, 0xF000, 0xF000, 2);
+    display_string(buffer_of_chars, 50, 0, 0xF000, 0xF000, 2); // display string should be able to handle the null character case. he needs to check for the null character
 }
-/*
- Method:
- Purpose:
- Parameters:
- Returns:
- */
-void __attribute__((__interrupt__, __auto_psv__)) _T3Interrupt(void) { // we need to send the outputs on a timer.
-    _T3IF = 0;
-    printConvertedStr(buffer_of_chars);
-}
+
