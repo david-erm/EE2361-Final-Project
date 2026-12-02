@@ -7,7 +7,6 @@
 
 
 #include "xc.h"
-#include "stdbool.h"
 
 
 volatile uint8_t buffer[256] = {0}; //circular buffer for storing scan codes;
@@ -61,7 +60,9 @@ void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //trigge
         if(!_RB8){  //if start bit is actually LOW
             bitPos++;
         }
-        _T5IE = 0;  //stop timer otherwise
+        else {
+            _T5IE = 0;  //stop timer otherwise
+        }
     }
     else if (bitPos == 8){  //odd parity bit detection
         parityCounter += _RB8;

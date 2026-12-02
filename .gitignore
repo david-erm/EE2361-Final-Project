@@ -8,3 +8,5 @@ debug
 **/build/
 **/dist/
 **/.mcc/
+/dist/
+/build/
