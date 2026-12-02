@@ -26,14 +26,15 @@ void setup(void) {
     CLKDIVbits.RCDIV = 0;
     AD1PCFG = 0x9fff;
     init_buffer();
-    init_timer_3();
-    display_pin_config();
+    display_init();
     ps2_interface_setup();
 }
 
 int main(void) {
     setup();
     while(1) {
+        processBytes();
+              
         
     }
 }
