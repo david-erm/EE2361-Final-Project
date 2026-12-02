@@ -11,11 +11,9 @@ extern "C" {
     // also has the maxbuffersize defined and that its a double definition.
     // I was running out of time and needed to push the changes ASAP
     // during debugging that will be fixed.
-void printConvertedStr (const char * str);
-void processBytes(int buffer_indx);
-void init_timer_3 (void);
+void printConvertedStr (const char * buffer_of_chars);
+void processBytes(void);
 void init_buffer(void);
-void __attribute__((__interrupt__, __auto_psv__)) _T3Interrupt(void); // i put the interrupt here just in case.
 #ifdef	__cplusplus
 }
 #endif /* __cplusplus */
