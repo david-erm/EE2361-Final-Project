@@ -49,6 +49,7 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
 }
 
 void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //triggers every negative PS/2 Clock edge
+    _INT0IF = 0;
     TMR5 = 0;   //reset TMR5 to 0 to reset inter-bit timer
     _T5IE = 1;  //ensure TMR5 interrupt is enabled
     
