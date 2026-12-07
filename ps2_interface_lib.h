@@ -16,5 +16,7 @@ void ps2_interface_setup(void);
 
 uint8_t read_scan_code(void);
 
+void send_scan_code(uint8_t outputByte);
+
 #endif	/* PS2_INTERFACE_LIB_H */
 
