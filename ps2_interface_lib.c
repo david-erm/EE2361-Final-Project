@@ -79,7 +79,7 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
     
     //Input capture setup
     __builtin_write_OSCCONL(OSCCON & 0xbf); // unlock PPS
-    _IC1R = 7;                              // set IC1 to RB7
+    RPINR7bits.IC1R = 7;                              // set IC1 to RB7
     __builtin_write_OSCCONL(OSCCON | 0x40); // lock   PPS
     
     IC1CON = 0;
