@@ -27,7 +27,6 @@ void setup(void) {
     CLKDIVbits.RCDIV = 0;
     AD1PCFG = 0x9fff;
 
-    display_init();
     ps2_interface_setup();
 }
 
@@ -46,8 +45,7 @@ int main(void) {
         recentCode = read_scan_code();
         
         if(recentCode != 0x80){
-            goodCode = recentCode;
-             _LATB5 = 0;
+            _LATB5 = 0;
         }
         
     }
