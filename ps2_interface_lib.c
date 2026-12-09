@@ -98,7 +98,7 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
 
 void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //triggers every negative PS/2 Clock edge
     _INT0IF = 0;
-    _LATB5 = 0;
+    _LATB5 = 0; //for debug
     
     if(sendingByte == 0){   //if not currently sending a byte
         TMR5 = 0;   //reset TMR5 to 0 to reset inter-bit timer
@@ -187,7 +187,7 @@ void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //trigge
         }
     }
     
-    _LATB5 = 1;
+    _LATB5 = 1; //for debug
 }
 
 void __attribute__((__interrupt__,__auto_psv__)) _T5Interrupt(void){
