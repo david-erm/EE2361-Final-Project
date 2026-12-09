@@ -27,7 +27,6 @@ void setup(void) {
     CLKDIVbits.RCDIV = 0;
     AD1PCFG = 0x9fff;
 
-    display_init();
     ps2_interface_setup();
 }
 
