@@ -15,8 +15,8 @@ void display_pin_config(void) {
     
     TRISAbits.TRISA2 = 0; // CS
     TRISAbits.TRISA3 = 0; // DC
-    TRISBbits.TRISB4 = 0; // RST
-    TRISAbits.TRISA4 = 0; // BL
+    TRISAbits.TRISA4 = 0; // RST
+    TRISBbits.TRISB4 = 0; // BL
 
     TRISBbits.TRISB1 = 0; // SDO
     TRISBbits.TRISB3 = 0; // SCK
@@ -24,7 +24,21 @@ void display_pin_config(void) {
     __builtin_write_OSCCONL(OSCCON & 0xbf); // unlock PPS
     RPOR0bits.RP1R = 10; // RP2 = SDO2 
     RPOR1bits.RP3R = 11; // RP3 = SCK2OUT
+    RPOR2bits.RP4R = 18; // RP4 = OC1
     __builtin_write_OSCCONL(OSCCON | 0x40); // lock   PPS
+
+    T3CON = 0;
+    T3CONbits.TCKPS = 0; // 8 pre-scalar
+    PR3 = 65535;
+    TMR3 = 0;
+    IFS0bits.T3IF = 0;
+    T3CONbits.TON = 1;
+
+    OC1CON = 0;
+    OC1R  = 3600;
+    OC1RS = 3600;
+    OC1CONbits.OCTSEL = 1;
+    OC1CONbits.OCM = 0b110;
     
     SPI2CON1 = 0;
     SPI2CON1bits.MSTEN = 1;
@@ -43,6 +57,10 @@ void display_pin_config(void) {
     SPI2STATbits.SPIEN = 1;
 
     _SPI2IF = 0;
+}
+
+void display_set_brightness(uint16_t brightness) {
+    OC1RS = brightness;
 }
 
 //TODO(david): could this be operated in away where the spi is always on 16 bit mode instead of 8 bit?
@@ -123,7 +141,9 @@ void display_string(const uint8_t* str, uint16_t x, uint16_t y, uint16_t fg, uin
     // rather than by character by character
     // TODO(david): Scaling could probably be implemented smarter than this
     for (int i = 0; i < 8*scale; i++) {
+
         // FIX(david): Using len rather than strlen somehow breaks (maybe strlen takes enough time for smth to happen?)
+        // adding scale multiply fixed it somehow
         for (int c = 0; c < len; c++) {   
             for (int j = 0; j < 8*scale; j++) {
                 if (console_font_8x8[(str[c]*8)+(i/scale)] & (0x80 >> (j/scale))) {
@@ -133,6 +153,27 @@ void display_string(const uint8_t* str, uint16_t x, uint16_t y, uint16_t fg, uin
                 }
             }   
         }
+    }
+    display_end_draw();
+}
+
+void display_character(uint8_t c, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg, uint16_t scale) {
+
+    // TODO(david): safeguard against the string overflowing the window 
+    display_set_window(x, y, x+8*scale, y+8*scale);
+    display_start_draw();
+    // Because the writing window is a rectangle size of the sentence, we cant
+    // rely on the auto wrapping of the writing window, so the sentence is written row by row of the sentence,
+    // rather than by character by character
+    // TODO(david): Scaling could probably be implemented smarter than this
+    for (int i = 0; i < 8*scale; i++) {
+            for (int j = 0; j < 8*scale; j++) {
+                if (console_font_8x8[c*8+(i/scale)] & (0x80 >> (j/scale))) {
+                    display_write_pixel(fg);
+                } else {
+                    display_write_pixel(bg);
+                }
+            }   
     }
     display_end_draw();
 }
@@ -164,12 +205,12 @@ void display_write_pixel(uint16_t color) {
     SPI2BUF = color;
 }
 
-void display_clear(uint16_t color) {
+void display_clear(uint16_t color, uint16_t xpixels, uint16_t ypixels) {
     //TODO(david): this needs to make sure that the writing window is actually the entire screen. (maybe track the current window?)
     display_start_draw();
 
-    for (int i = 0; i < 320; i++) {
-        for (int j = 0; j < 240; j++) {
+    for (int i = 0; i < xpixels; i++) {
+        for (int j = 0; j < ypixels; j++) {
             display_write_pixel(color);
         }
     }

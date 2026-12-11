@@ -8,6 +8,7 @@
       <itemPath>delay.h</itemPath>
       <itemPath>ps2_interface_lib.h</itemPath>
       <itemPath>ps2_ascii_lut.h</itemPath>
+      <itemPath>ps2_keyboard_to_lcd.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -26,6 +27,7 @@
       <itemPath>delay.s</itemPath>
       <itemPath>ps2_interface_lib.c</itemPath>
       <itemPath>ps2_ascii_lut.c</itemPath>
+      <itemPath>ps2_keyboard_to_lcd.c</itemPath>
     </logicalFolder>
   </logicalFolder>
   <projectmakefile>Makefile</projectmakefile>

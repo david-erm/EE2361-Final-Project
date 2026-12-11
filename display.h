@@ -6,8 +6,8 @@
 // pin config
 #define DISPLAY_CS _LATA2
 #define DISPLAY_DC _LATA3
-#define DISPLAY_RST _LATB4
-#define DISPLAY_BL _LATA4
+#define DISPLAY_RST _LATA4
+#define DISPLAY_BL _LATB4
 
 #define DISPLAY_WIDTH 320
 #define DISPLAY_HEIGHT 240
@@ -35,11 +35,15 @@ void display_set_window(uint16_t xstart, uint16_t ystart, uint16_t xend, uint16_
 
 void display_write_pixel(uint16_t color);
 
-void display_clear(uint16_t color);
+void display_clear(uint16_t color, uint16_t xpixels, uint16_t ypixels);
 
 //TODO(david): maybe make an enum of common cmd values?
 void display_cmd(uint8_t dc, uint8_t cmd);
 
 void display_string(const uint8_t *str, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg, uint16_t scale);
+
+void display_character(uint8_t c, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg, uint16_t scale);
+
+void display_set_brightness(uint16_t brightness);
 
 #endif
