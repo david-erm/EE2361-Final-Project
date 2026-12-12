@@ -99,7 +99,6 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
 
 void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //triggers every negative PS/2 Clock edge
     _INT0IF = 0;
-    _LATB5 = 0; //for debug
     
     uint8_t dataPin = _RB8;
     
@@ -190,8 +189,6 @@ void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //trigge
             }
         }
     }
-    
-    _LATB5 = 1; //for debug
 }
 
 void __attribute__((__interrupt__,__auto_psv__)) _T5Interrupt(void){
