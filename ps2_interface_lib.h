@@ -20,5 +20,7 @@ static bool ps2_wait_clk(uint8_t level);
 bool ps2_send_byte(uint8_t data);
 uint8_t read_scan_code(void);
 
+void send_scan_code(uint8_t outputByte);
+
 #endif	/* PS2_INTERFACE_LIB_H */
 
