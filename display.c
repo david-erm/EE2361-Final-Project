@@ -158,24 +158,7 @@ void display_string(const uint8_t* str, uint16_t x, uint16_t y, uint16_t fg, uin
 }
 
 void display_character(uint8_t c, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg, uint16_t scale) {
-
-    // TODO(david): safeguard against the string overflowing the window 
-    display_set_window(x, y, x+8*scale, y+8*scale);
-    display_start_draw();
-    // Because the writing window is a rectangle size of the sentence, we cant
-    // rely on the auto wrapping of the writing window, so the sentence is written row by row of the sentence,
-    // rather than by character by character
-    // TODO(david): Scaling could probably be implemented smarter than this
-    for (int i = 0; i < 8*scale; i++) {
-            for (int j = 0; j < 8*scale; j++) {
-                if (console_font_8x8[c*8+(i/scale)] & (0x80 >> (j/scale))) {
-                    display_write_pixel(fg);
-                } else {
-                    display_write_pixel(bg);
-                }
-            }   
-    }
-    display_end_draw();
+    display_string(&c, x, y, fg, bg, scale);
 }
 
 void display_start_draw(void) {

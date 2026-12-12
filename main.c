@@ -53,10 +53,12 @@ int main(void) {
 
         brightness += 5000;
         display_set_brightness(brightness);
-        display_character('X', 50, 80, colors[1], 0x0000, 4);
         // display_string(" ", 66, 40, 0xffff, 0x0000, 2);
         display_string(&test_buff, 50, 40, colors[color], 0x0000, 2);
         display_string(&t2, 50, 60, 0xffff, 0x0000, 2);
+        display_character('A', 0, 0, colors[1], colors[2], 2);
+        display_character('X', 66, 80, colors[1], colors[2], 2);
+        display_character('I', 82, 80, colors[1], colors[2], 2);
         delay_ms(100);
         count <<= 2;
         if(count==0) {
