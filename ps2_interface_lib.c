@@ -1,24 +1,18 @@
-// PS/2 keyboard test for PIC24 (RB7 = CLK on INT0, RB8 = DATA)
-// Receives scan codes by interrupt, and sends commands to the keyboard
-// (needed by many USB/PS/2 combo keyboards, which wait for the host).
-
-#define FCY 16000000UL          // FRCPLL with RCDIV = 0 -> 16 MIPS (must come before libpic30.h)
-
-#include <xc.h>
-#include <libpic30.h>           // __delay_us()
-#include <stdint.h>
-#include <stdbool.h>
+/*
+ * File:   ps2_interface__lib.c
+ * Author: raleigh
+ *
+ * Created on November 15, 2026, 2:38 PM
+ */
 
 
 #include "xc.h"
 
 
-// ---------------------------------------------------------------------
-// Setup
-// ---------------------------------------------------------------------
-void ps2_interface_setup(void){
-    CLKDIVbits.RCDIV = 0;
-    AD1PCFG = 0x9FFF;           // all pins digital
+volatile uint8_t buffer[256] = {0}; //circular buffer for storing scan codes;
+                                    //using a size of 256 allows for rollover without a bitmask
+volatile uint8_t endPos = 0;    //circular buffer tail
+volatile uint8_t readPos = 0;   //circular buffer head
 
 volatile uint8_t currByte = 0;  
 volatile uint8_t lastSentByte = 0;
@@ -105,6 +99,7 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
 
 void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //triggers every negative PS/2 Clock edge
     _INT0IF = 0;
+    _LATB5 = 0; //for debug
     
     uint8_t dataPin = _RB8;
     
@@ -195,6 +190,8 @@ void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //trigge
             }
         }
     }
+    
+    _LATB5 = 1; //for debug
 }
 
 void __attribute__((__interrupt__,__auto_psv__)) _T5Interrupt(void){
