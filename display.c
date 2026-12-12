@@ -158,7 +158,8 @@ void display_string(const uint8_t* str, uint16_t x, uint16_t y, uint16_t fg, uin
 }
 
 void display_character(uint8_t c, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg, uint16_t scale) {
-    display_string(&c, x, y, fg, bg, scale);
+    uint8_t buff[2] = {c, '\0'};
+    display_string(&buff, x, y, fg, bg, scale);
 }
 
 void display_start_draw(void) {

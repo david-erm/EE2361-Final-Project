@@ -18,7 +18,7 @@
 // will be able to account for that by 
 volatile char buffer_of_chars[MAXBUFFERSIZE]; // circ buff
 volatile int buffer_indx = 0;
-volatile char rawbyte = '\0';
+// volatile char rawbyte = '\0';
 volatile int ovChecker = 0; // circ buffer logic
 volatile int x = 0;
 volatile int y = 0;
@@ -57,12 +57,15 @@ void init_buffer(void) {
  */
 void processBytes(void){ // take the bits from input and convert them to output
    // im going to use polling for that part.   
-    char processed = '\0';
+    uint8_t processed = '\0';
+    uint8_t rawbyte = '\0';
     while (rawbyte != 0x80) { // while the ending code was not passed to me
         // if (ovChecker > MAXBUFFERSIZE - 1)  { // if we have the overflow checker as greater than 15
            // buffer_indx = buffer_indx % MAXBUFFERSIZE; // wrap around the buffer index. start from 0.
         // }
+
         rawbyte = read_scan_code(); 
+
         // scan in the raw byte
         // do processing here of input buffer at i, depending on what his scan code is.
         if (rawbyte == 0x15) {
@@ -78,20 +81,19 @@ void processBytes(void){ // take the bits from input and convert them to output
             // buffer_of_chars[buffer_indx] = processed; // send the processed items to the buffer_of_chars
         }              
         else { // else if we have anything else besides 0x80
-           processed = ';'; // this is the default character, if none of the keys match or if nothing was pressed at all
+           processed = '\0'; // this is the default character, if none of the keys match or if nothing was pressed at all
            // if nothing works, uncomment this: buffer_of_chars[buffer_indx] = processed;
         }
-        processed = '\0'; // you can leave this here.
          //buffer_indx++; // move on to the next element
         // ovChecker = buffer_indx + 1; // overflow checking! this is just a flag.
         // the only issue with this right now is that it will write the end of buffer character. will fix this as we go.
+        printConvertedStr(processed); // send it all to the LCD.
     }
+
     // once done, send it to printConvertedStr characters, to david's method
-    rawbyte = '\0'; // movoe this here to avoid the while statement not hitting 0x80.
     // buffer_of_chars[buffer_indx] = '\0'; // if we got here that means end of buffer character was reached rrom the keyboard, and so that means
     // at my CURRENT buffer_indx, I null-terminate it
     // and send it out
-    printConvertedStr(processed); // send it all to the LCD.
     // buffer_indx = 0; ? do we reset this after? I am just going to leave that here.
     // add a line of code where the null is checked for   
 }
@@ -110,8 +112,10 @@ void processBytes(void){ // take the bits from input and convert them to output
  Parameters: const char * (the pointer to the buffer)
  Returns: void
  */
-void printConvertedStr (char processed) { // 
-    display_character(processed, x, y, 0xF000, 0xF000, 2); // display string should be able to handle the null character case. he needs to check for the null character
+void printConvertedStr (uint8_t processed) { // 
+    if (processed == 0) return;
+
+    display_character(processed, x, y, 0xFFFF, 0x0000, 2); // display string should be able to handle the null character case. he needs to check for the null character
     x = x + 16;
     if (x == 320) {
         y = y + 16; 

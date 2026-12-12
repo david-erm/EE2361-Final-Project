@@ -8,6 +8,7 @@
 
 #include "xc.h"
 
+#include "display.h"
 
 volatile uint8_t buffer[256] = {0}; //circular buffer for storing scan codes;
                                     //using a size of 256 allows for rollover without a bitmask
@@ -81,20 +82,20 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
     _T5IE = 0;  //don't enable interrupt for now
     _T5IF = 0;
     
-    while (read_scan_code() != 0xAA);   //wait for PS/2 self-test to pass
-    
+    // while (read_scan_code() != 0xAA);   //wait for PS/2 self-test to pass    
     
     send_scan_code(0xF4);   //command for enable scanning
     
-    while (1){
-        uint8_t currCode = read_scan_code();
+    // while (1){
+    //     uint8_t currCode = read_scan_code();
         
-        if (currCode == 0xFA)   //if keyboard acknowledges the command
-            break;
+    //     if (currCode == 0xFA)   //if keyboard acknowledges the command
+    //         break;
         
-        if (currCode == 0xFE)   //if keyboard requests a resend
-            resend_scan_code();
-    }
+    //     if (currCode == 0xFE)   //if keyboard requests a resend
+    //         resend_scan_code();
+    // }
+
 }
 
 void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //triggers every negative PS/2 Clock edge
