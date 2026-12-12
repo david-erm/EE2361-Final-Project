@@ -9,6 +9,7 @@
 #include "xc.h"
 
 #include "display.h"
+#include "ps2_interface_lib.h"
 
 #pragma config ICS = PGx1          // Comm Channel Select (Emulator EMUC1/EMUD1 pins are shared with PGC1/PGD1)
 #pragma config FWDTEN = OFF        // Watchdog Timer Enable (Watchdog Timer is disabled)
@@ -27,6 +28,7 @@ void setup(void) {
     AD1PCFG = 0x9fff;
 
     display_init();
+    ps2_interface_setup();
 }
 
 uint16_t colors[3] = {0xF800, 0x07E0, 0x001F};

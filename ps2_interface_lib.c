@@ -83,6 +83,7 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
     
     while (read_scan_code() != 0xAA);   //wait for PS/2 self-test to pass
     
+    
     send_scan_code(0xF4);   //command for enable scanning
     
     while (1){
@@ -99,19 +100,22 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
 void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //triggers every negative PS/2 Clock edge
     _INT0IF = 0;
     
+    uint8_t dataPin = _RB8;
+    
     if(sendingByte == 0){   //if not currently sending a byte
         TMR5 = 0;   //reset TMR5 to 0 to reset inter-bit timer
         _T5IF = 0;  //clear TMR5 interrupt flag
-        _T5IE = 1;  //ensure TMR5 interrupt is 
+        _T5IE = 1;  //ensure TMR5 interrupt is enabled
         
         if (bitPos < 8){    //during data byte transmission, ordered first because it's the most common
-            currByte = currByte | (_RB8 << bitPos++);
-            parityCounter += _RB8;
+            currByte = currByte | (dataPin << bitPos++);
+            parityCounter += dataPin;
         }
         
         else if (bitPos == 255){    //Start byte (should be LOW)
             currByte = 0;
-            if(!_RB8){  //if start bit is actually LOW
+            parityCounter = 0;
+            if(!dataPin){  //if start bit is actually LOW
                 bitPos++;
             }
             else {
@@ -120,7 +124,7 @@ void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //trigge
         }
         
         else if (bitPos == 8){  //odd parity bit detection
-            parityCounter += _RB8;
+            parityCounter += dataPin;
             if (!(parityCounter & 1)){  //if no odd parity
                 _T5IE = 0;
                 currByte = 0;
@@ -133,7 +137,7 @@ void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //trigge
         
         else { //if bitPos == 9
             _T5IE = 0;
-            if (_RB8){  //stop bit successful
+            if (dataPin){  //stop bit successful
                 buffer[endPos++] = currByte;
             }
             bitPos = 255;
@@ -159,12 +163,12 @@ void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //trigge
         }
         
         else if (bitPos == 9){   //sending stop bit
-            _TRISB8 = 1;    //release clock
+            _TRISB8 = 1;    //release data
             bitPos++;
         }
         
         else {  //there should be an ACK bit from the keyboard
-            if (_RB8 == 0){ //ACK bit successful
+            if (dataPin == 0){ //ACK bit successful
                 sendingByte = 0;
                 bitPos = 255;
                 parityCounter = 0;
@@ -185,7 +189,6 @@ void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //trigge
             }
         }
     }
-    
 }
 
 void __attribute__((__interrupt__,__auto_psv__)) _T5Interrupt(void){
