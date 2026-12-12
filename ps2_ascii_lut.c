@@ -267,4 +267,8 @@ static const char ps2_lut_normal[256] = {
     [0xFE] = ' ',
     [0xFF] = ' '
 };
+<<<<<<< HEAD
 static const char ps2_lut_shift[128] = {0};
+=======
+static const char ps2_lut_shift[128] = {0};
+>>>>>>> origin
