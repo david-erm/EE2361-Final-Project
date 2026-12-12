@@ -1,18 +1,24 @@
-/*
- * File:   ps2_interface__lib.c
- * Author: raleigh
- *
- * Created on November 15, 2026, 2:38 PM
- */
+// PS/2 keyboard test for PIC24 (RB7 = CLK on INT0, RB8 = DATA)
+// Receives scan codes by interrupt, and sends commands to the keyboard
+// (needed by many USB/PS/2 combo keyboards, which wait for the host).
+
+#define FCY 16000000UL          // FRCPLL with RCDIV = 0 -> 16 MIPS (must come before libpic30.h)
+
+#include <xc.h>
+#include <libpic30.h>           // __delay_us()
+#include <stdint.h>
+#include <stdbool.h>
 
 
 #include "xc.h"
 
 
-volatile uint8_t buffer[256] = {0}; //circular buffer for storing scan codes;
-                                    //using a size of 256 allows for rollover without a bitmask
-volatile uint8_t endPos = 0;    //circular buffer tail
-volatile uint8_t readPos = 0;   //circular buffer head
+// ---------------------------------------------------------------------
+// Setup
+// ---------------------------------------------------------------------
+void ps2_interface_setup(void){
+    CLKDIVbits.RCDIV = 0;
+    AD1PCFG = 0x9FFF;           // all pins digital
 
 volatile uint8_t currByte = 0;  
 volatile uint8_t lastSentByte = 0;

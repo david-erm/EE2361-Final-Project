@@ -1,28 +1,44 @@
 #include "display.h"
 
 #include <stdint.h>
+#include <string.h>
 #include "xc.h"
 
 #include "delay.h"
+#include "font-8x8.c"
 
 void display_pin_config(void) {
-    CS = 1;
-    DC = 1;
-    RST = 1;
-    BL = 1;
+    DISPLAY_CS = 1;
+    DISPLAY_DC = 1;
+    DISPLAY_RST = 1;
+    DISPLAY_BL = 1;
     
     TRISAbits.TRISA2 = 0; // CS
     TRISAbits.TRISA3 = 0; // DC
-    TRISBbits.TRISB4 = 0; // RST
-    TRISAbits.TRISA4 = 0; // BL
+    TRISAbits.TRISA4 = 0; // RST
+    TRISBbits.TRISB4 = 0; // BL
 
-    TRISBbits.TRISB2 = 0; // SDO
+    TRISBbits.TRISB1 = 0; // SDO
     TRISBbits.TRISB3 = 0; // SCK
 
     __builtin_write_OSCCONL(OSCCON & 0xbf); // unlock PPS
-    RPOR1bits.RP2R = 10; // RP2 = SDO2 
+    RPOR0bits.RP1R = 10; // RP2 = SDO2 
     RPOR1bits.RP3R = 11; // RP3 = SCK2OUT
+    RPOR2bits.RP4R = 18; // RP4 = OC1
     __builtin_write_OSCCONL(OSCCON | 0x40); // lock   PPS
+
+    T3CON = 0;
+    T3CONbits.TCKPS = 0; // 8 pre-scalar
+    PR3 = 65535;
+    TMR3 = 0;
+    IFS0bits.T3IF = 0;
+    T3CONbits.TON = 1;
+
+    OC1CON = 0;
+    OC1R  = 3600;
+    OC1RS = 3600;
+    OC1CONbits.OCTSEL = 1;
+    OC1CONbits.OCM = 0b110;
     
     SPI2CON1 = 0;
     SPI2CON1bits.MSTEN = 1;
@@ -43,23 +59,146 @@ void display_pin_config(void) {
     _SPI2IF = 0;
 }
 
+void display_set_brightness(uint16_t brightness) {
+    OC1RS = brightness;
+}
+
+//TODO(david): could this be operated in away where the spi is always on 16 bit mode instead of 8 bit?
+// Idea, send nop + command, data + data, data + nop
 void display_cmd(uint8_t dc, uint8_t cmd) {
-    DC = dc;    
-    CS = 0;
+    DISPLAY_DC = dc;    
+    DISPLAY_CS = 0;
     SPI2BUF = cmd;
     while(!_SPI2IF);
     _SPI2IF = 0;
     int temp = SPI2BUF;
-    CS = 1;
+    DISPLAY_CS = 1;
 }
 
 void display_reset(void) {
-    CS = 1;
+    DISPLAY_CS = 1;
     delay_ms(100);
-    RST = 0;
+    DISPLAY_RST = 0;
     delay_ms(100);
-    RST = 1;
+    DISPLAY_RST = 1;
     delay_ms(130);
+}
+
+//TODO(david): kill this function or add an api to write character by character (could be queue style)
+void display_set_character_cell(uint16_t x, uint16_t y) {
+    display_cmd(0, 0x2a);
+    display_cmd(1, x>>8);
+    display_cmd(1, x);
+    const int xend = x + 7;
+    display_cmd(1, xend>>8);
+    display_cmd(1, xend&0xff);
+
+    display_cmd(0, 0x2b);
+    display_cmd(1, y>>8);
+    display_cmd(1, y);
+    const int yend = y + 7;
+    display_cmd(1, yend>>8);
+    display_cmd(1, yend&0xff);
+}
+
+void display_set_window(uint16_t xstart, uint16_t ystart, uint16_t xend, uint16_t yend) {
+    display_cmd(0, 0x2a);
+    display_cmd(1, xstart>>8);
+    display_cmd(1, xstart);
+    display_cmd(1, (xend-1)>>8);
+    display_cmd(1, (xend-1));
+
+    display_cmd(0, 0x2b);
+    display_cmd(1, ystart>>8);
+    display_cmd(1, ystart);
+    display_cmd(1, (yend-1)>>8);
+    display_cmd(1, (yend-1));
+    
+}
+
+void display_set_cursor(uint16_t x, uint16_t y) {
+    display_cmd(0, 0x2a);
+    display_cmd(1, x>>8);
+    display_cmd(1, x);
+    display_cmd(1, (DISPLAY_WIDTH-1)>>8);
+    display_cmd(1, (DISPLAY_WIDTH-1));
+
+    display_cmd(0, 0x2b);
+    display_cmd(1, y>>8);
+    display_cmd(1, y);
+    display_cmd(1, (DISPLAY_HEIGHT-1)>>8);
+    display_cmd(1, DISPLAY_HEIGHT-1);
+}
+
+void display_string(const uint8_t* str, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg, uint16_t scale) {
+    uint16_t len = strlen(str);
+
+    // TODO(david): safeguard against the string overflowing the window 
+    display_set_window(x, y, x+8*scale*len, y+8*scale);
+    display_start_draw();
+    // Because the writing window is a rectangle size of the sentence, we cant
+    // rely on the auto wrapping of the writing window, so the sentence is written row by row of the sentence,
+    // rather than by character by character
+    // TODO(david): Scaling could probably be implemented smarter than this
+    for (int i = 0; i < 8*scale; i++) {
+
+        // FIX(david): Using len rather than strlen somehow breaks (maybe strlen takes enough time for smth to happen?)
+        // adding scale multiply fixed it somehow
+        for (int c = 0; c < len; c++) {   
+            for (int j = 0; j < 8*scale; j++) {
+                if (console_font_8x8[(str[c]*8)+(i/scale)] & (0x80 >> (j/scale))) {
+                    display_write_pixel(fg);
+                } else {
+                    display_write_pixel(bg);
+                }
+            }   
+        }
+    }
+    display_end_draw();
+}
+
+void display_character(uint8_t c, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg, uint16_t scale) {
+    display_string(&c, x, y, fg, bg, scale);
+}
+
+void display_start_draw(void) {
+    display_cmd(0, 0x2c);
+    DISPLAY_CS = 0;
+    DISPLAY_DC = 1;    
+
+    SPI2STATbits.SPIEN = 0;
+    SPI2CON1bits.MODE16 = 1;
+    SPI2STATbits.SPIEN = 1;
+}
+
+void display_end_draw(void) {
+    while(!_SPI2IF && SPI2STATbits.SPIBEC>0);
+    _SPI2IF = 0;
+    
+
+    SPI2STATbits.SPIEN = 0;
+    SPI2CON1bits.MODE16 = 0;
+    SPI2STATbits.SPIEN = 1;
+
+    DISPLAY_CS = 1;
+} 
+
+void display_write_pixel(uint16_t color) {
+    while(SPI2STATbits.SPIBEC == 7);
+    SPI2BUF = color;
+}
+
+void display_clear(uint16_t color, uint16_t xpixels, uint16_t ypixels) {
+    //TODO(david): this needs to make sure that the writing window is actually the entire screen. (maybe track the current window?)
+    display_start_draw();
+
+    for (int i = 0; i < xpixels; i++) {
+        for (int j = 0; j < ypixels; j++) {
+            display_write_pixel(color);
+        }
+    }
+
+    display_end_draw();
 }
 
 void display_init(void) {
@@ -118,8 +257,9 @@ void display_init(void) {
     display_cmd(0, 0x3a);
     display_cmd(1, 0x55);
 
+    //!Important Addressing settings
     display_cmd(0, 0x36);
-    display_cmd(1, 0x08);
+    display_cmd(1, 0xA8);
 
     display_cmd(0, 0xB1);
     display_cmd(1, 0x00);
@@ -175,32 +315,17 @@ void display_init(void) {
 	  display_cmd(1, 0x38);
 	  display_cmd(1, 0x0F);
 
+    display_cmd(0, 0x2a);
+    display_cmd(1, 0);
+    display_cmd(1, 0);
+    display_cmd(1, (319)>>8);
+    display_cmd(1, 319);
+
+    display_cmd(0, 0x2b);
+    display_cmd(1, 0);
+    display_cmd(1, 0);
+    display_cmd(1, (239)>>8);
+    display_cmd(1, 239);
+
 	  display_cmd(0, 0x29);
-}
-
-void display_clear(uint16_t color) {
-    display_cmd(0, 0x2C);
-    CS = 0;
-    DC = 1;
-
-    SPI2STATbits.SPIEN = 0;
-    SPI2CON1bits.MODE16 = 1;
-    SPI2STATbits.SPIEN = 1;
-
-    for (int i = 0; i < 320; i++) {
-        for (int j = 0; j < 240; j++) {
-            SPI2BUF = color;
-            while(SPI2STATbits.SPIBEC == 7);
-        }
-    }
-
-    while(!_SPI2IF);
-    _SPI2IF = 0;
-    
-
-    SPI2STATbits.SPIEN = 0;
-    SPI2CON1bits.MODE16 = 0;
-    SPI2STATbits.SPIEN = 1;
-
-    CS = 1;
 }
