@@ -29,9 +29,9 @@ void setup(void) {
     init_buffer();
     ps2_interface_setup();
 }
-
 int main(void) {
     setup();
+    display_clear(0x00, DISPLAY_WIDTH, DISPLAY_HEIGHT);
     while(1) {
         processBytes();
                       
