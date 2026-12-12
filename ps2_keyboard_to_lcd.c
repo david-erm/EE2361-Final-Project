@@ -20,6 +20,10 @@ volatile char buffer_of_chars[MAXBUFFERSIZE]; // circ buff
 volatile int buffer_indx = 0;
 volatile char rawbyte = '\0';
 volatile int ovChecker = 0; // circ buffer logic
+volatile int x = 0;
+volatile int y = 0;
+
+
 // first, you call init buffer
 // then you call process bytes
 // then process bytes will call the function to display a string.
@@ -107,8 +111,22 @@ void processBytes(void){ // take the bits from input and convert them to output
  Returns: void
  */
 void printConvertedStr (char processed) { // 
-    display_character(processed, 50, 0, 0xF000, 0xF000, 2); // display string should be able to handle the null character case. he needs to check for the null character
+    display_character(processed, x, y, 0xF000, 0xF000, 2); // display string should be able to handle the null character case. he needs to check for the null character
+    x = x + 16;
+    if (x == 320) {
+        y = y + 16; 
+        x = 0;
+    }
+    
+    if (y == 240)
+    { 
+        x = 0;
+        y = 0;
+        display_set_window(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+        display_clear(0x0000,DISPLAY_WIDTH,DISPLAY_HEIGHT);
+    }
 }
+
 
 // note that I am going to remove the buffer implemenetation for some reasons:
 /*
