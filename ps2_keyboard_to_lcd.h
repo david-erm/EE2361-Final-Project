@@ -2,6 +2,7 @@
 #define	PS2_KEYBOARD_TO_LCD_H
 
 #include <xc.h> 
+#include <stdint.h>
 
 #ifdef	__cplusplus
 extern "C" {
@@ -11,7 +12,7 @@ extern "C" {
     // also has the maxbuffersize defined and that its a double definition.
     // I was running out of time and needed to push the changes ASAP
     // during debugging that will be fixed.
-void printConvertedStr (const char * buffer_of_chars);
+void printConvertedStr (uint8_t buffer_of_chars);
 void processBytes(void);
 void init_buffer(void);
 #ifdef	__cplusplus

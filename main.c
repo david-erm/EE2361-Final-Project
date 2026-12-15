@@ -26,14 +26,17 @@ void setup(void) {
     CLKDIVbits.RCDIV = 0;
     AD1PCFG = 0x9fff;
     display_init();
+    display_set_brightness(40000);
+    display_clear(0x00, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+
     init_buffer();
     ps2_interface_setup();
 }
+
 int main(void) {
     setup();
-    display_clear(0x00, DISPLAY_WIDTH, DISPLAY_HEIGHT);
     while(1) {
         processBytes();
-                      
+        // display_character('a', 50, 80, 0xFFFF, 0x0000, 2);                      
     }
 }
