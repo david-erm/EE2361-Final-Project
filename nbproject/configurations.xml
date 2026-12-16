@@ -26,7 +26,6 @@
       <itemPath>display.c</itemPath>
       <itemPath>delay.s</itemPath>
       <itemPath>ps2_interface_lib.c</itemPath>
-      <itemPath>ps2_ascii_lut.c</itemPath>
       <itemPath>ps2_keyboard_to_lcd.c</itemPath>
     </logicalFolder>
   </logicalFolder>
@@ -41,7 +40,7 @@
         <platformTool>snap</platformTool>
         <languageToolchain>XC16</languageToolchain>
         <languageToolchainVersion>2.10</languageToolchainVersion>
-        <platform>2</platform>
+        <platform>4</platform>
       </toolsSet>
       <packs>
         <pack name="PIC24F-GA-GB_DFP" vendor="Microchip" version="1.11.479"/>
