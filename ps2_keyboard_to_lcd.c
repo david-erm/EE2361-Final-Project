@@ -103,10 +103,23 @@ void processBytes(void){ // take the bits from input and convert them to output
  Parameters: const char * (the pointer to the buffer)
  Returns: void
  */
+uint8_t line_length[DISPLAY_HEIGHT / 16]  = {0};
 void printConvertedStr (uint8_t processed) { // 
     if (processed == 0) return;
 
-    if (processed == 0x0D) {
+    if (processed == 0x08) {
+      if (x >= 16) {
+        x -= 16;
+        display_character(' ', x, y, 0xFFFF, 0x0000, 2);
+      } else {
+        if (y >= 16) {
+          y -= 16;
+          x = 16*line_length[y / 16];
+        }
+      }
+    }
+    else if (processed == 0x0D) {
+      line_length[y / 16] = x / 16;
       x = 0;
       y += 16;
     }
@@ -116,6 +129,7 @@ void printConvertedStr (uint8_t processed) { //
     }
 
     if (x == 320) {
+        line_length[y / 16] = x / 16;
         y = y + 16; 
         x = 0;
     }
@@ -126,6 +140,9 @@ void printConvertedStr (uint8_t processed) { //
         y = 0;
         display_set_window(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
         display_clear(0x0000,DISPLAY_WIDTH,DISPLAY_HEIGHT);
+        for (int i = 0; i < (DISPLAY_HEIGHT/16); i++) {
+          line_length[i] = 0;
+        }
     } 
 
 }
