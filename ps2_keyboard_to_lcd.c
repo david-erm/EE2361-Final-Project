@@ -75,10 +75,17 @@ void processBytes(void){ // take the bits from input and convert them to output
           prevRelease = 1;
           continue;
         }
-        if (rawbyte == LEFT_SHIFT){
+        
+        else if (rawbyte == LEFT_SHIFT){
             leftShiftHeld = 1;
             return;
         }
+        
+        else if (rawbyte == 0xAA){   //self-recovery
+            send_scan_code(0xF4);
+            return;
+        }
+        
         if (prevRelease != 1) {
             if (leftShiftHeld){
                 result = ps2_lut_shift[rawbyte];
@@ -88,6 +95,7 @@ void processBytes(void){ // take the bits from input and convert them to output
             }
             printConvertedStr(result); // send it all to the LCD.
         }         //buffer_indx++; // move on to the next element
+        
         else if (rawbyte != 0x80){  //prevRelase == 1
             prevRelease = 0;
             if (rawbyte == LEFT_SHIFT){
