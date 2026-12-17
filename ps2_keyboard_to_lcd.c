@@ -24,6 +24,9 @@ volatile int ovChecker = 0; // circ buffer logic
 volatile int x = 0;
 volatile int y = 0;
 
+uint8_t leftShiftHeld = 0;  //set to 1 while left shift is held
+
+#define LEFT_SHIFT 0x12
 
 // first, you call init buffer
 // then you call process bytes
@@ -56,7 +59,7 @@ void init_buffer(void) {
  Parameters: void
  Returns: void
  */
-uint8_t ignore = 0;
+uint8_t prevRelease = 0;
 void processBytes(void){ // take the bits from input and convert them to output
    // im going to use polling for that part.   
     uint8_t rawbyte = '\0';
@@ -66,16 +69,23 @@ void processBytes(void){ // take the bits from input and convert them to output
         // }
 
         rawbyte = read_scan_code(); 
+        
         if (rawbyte == 0xF0) {
-          ignore = 1;
+          prevRelease = 1;
           continue;
         }
-        if (ignore != 1) {
-          const uint8_t result = ps2_lut_normal[rawbyte];
-          printConvertedStr(result); // send it all to the LCD.
+        if (prevRelease != 1) {
+            if (leftShiftHeld){
+                const uint8_t result = ps2_lut_shift[rawbyte];
+            }
+            const uint8_t result = ps2_lut_normal[rawbyte];
+            printConvertedStr(result); // send it all to the LCD.
         }         //buffer_indx++; // move on to the next element
-        else if (rawbyte != 0x80){
-          ignore = 0;
+        else if (rawbyte != 0x80){  //prevRelase == 1
+            prevRelease = 0;
+            if (rawbyte == LEFT_SHIFT){
+                leftShiftHeld = 0;
+            }
         }
         // ovChecker = buffer_indx + 1; // overflow checking! this is just a flag.
         // the only issue with this right now is that it will write the end of buffer character. will fix this as we go.
