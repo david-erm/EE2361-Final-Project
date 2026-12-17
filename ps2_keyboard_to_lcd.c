@@ -60,6 +60,7 @@ void init_buffer(void) {
  Returns: void
  */
 uint8_t prevRelease = 0;
+uint8_t result;
 void processBytes(void){ // take the bits from input and convert them to output
    // im going to use polling for that part.   
     uint8_t rawbyte = '\0';
@@ -74,11 +75,17 @@ void processBytes(void){ // take the bits from input and convert them to output
           prevRelease = 1;
           continue;
         }
+        if (rawbyte == LEFT_SHIFT){
+            leftShiftHeld = 1;
+            return;
+        }
         if (prevRelease != 1) {
             if (leftShiftHeld){
-                const uint8_t result = ps2_lut_shift[rawbyte];
+                result = ps2_lut_shift[rawbyte];
             }
-            const uint8_t result = ps2_lut_normal[rawbyte];
+            else{
+                result = ps2_lut_normal[rawbyte];
+            }
             printConvertedStr(result); // send it all to the LCD.
         }         //buffer_indx++; // move on to the next element
         else if (rawbyte != 0x80){  //prevRelase == 1
