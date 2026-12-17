@@ -7,6 +7,7 @@
 #include "xc.h"
 #include "delay.h"
 #include "ps2_interface_lib.h"
+#include "ps2_ascii_lut.h"
 #include "display.h"
 #include "ps2_keyboard_to_lcd.h"
 // uint8_t = char data type/
@@ -55,9 +56,9 @@ void init_buffer(void) {
  Parameters: void
  Returns: void
  */
+uint8_t ignore = 0;
 void processBytes(void){ // take the bits from input and convert them to output
    // im going to use polling for that part.   
-    uint8_t processed = '\0';
     uint8_t rawbyte = '\0';
     while (rawbyte != 0x80) { // while the ending code was not passed to me
         // if (ovChecker > MAXBUFFERSIZE - 1)  { // if we have the overflow checker as greater than 15
@@ -65,29 +66,19 @@ void processBytes(void){ // take the bits from input and convert them to output
         // }
 
         rawbyte = read_scan_code(); 
-
-        // scan in the raw byte
-        // do processing here of input buffer at i, depending on what his scan code is.
-        if (rawbyte == 0x15) {
-            processed = 'q'; 
-            // buffer_of_chars[buffer_indx] = processed; // send the processed items to the buffer_of_chars
+        if (rawbyte == 0xF0) {
+          ignore = 1;
+          continue;
         }
-        else if (rawbyte == 0x16) {
-            processed = '1';
-            // buffer_of_chars[buffer_indx] = processed; // send the processed items to the buffer_of_chars
+        if (ignore != 1) {
+          const uint8_t result = ps2_lut_normal[rawbyte];
+          printConvertedStr(result); // send it all to the LCD.
+        }         //buffer_indx++; // move on to the next element
+        else if (rawbyte != 0x80){
+          ignore = 0;
         }
-        else if (rawbyte == 0x1A) {
-            processed = 'z';
-            // buffer_of_chars[buffer_indx] = processed; // send the processed items to the buffer_of_chars
-        }              
-        else { // else if we have anything else besides 0x80
-           processed = '\0'; // this is the default character, if none of the keys match or if nothing was pressed at all
-           // if nothing works, uncomment this: buffer_of_chars[buffer_indx] = processed;
-        }
-         //buffer_indx++; // move on to the next element
         // ovChecker = buffer_indx + 1; // overflow checking! this is just a flag.
         // the only issue with this right now is that it will write the end of buffer character. will fix this as we go.
-        printConvertedStr(processed); // send it all to the LCD.
     }
 
     // once done, send it to printConvertedStr characters, to david's method
@@ -115,8 +106,15 @@ void processBytes(void){ // take the bits from input and convert them to output
 void printConvertedStr (uint8_t processed) { // 
     if (processed == 0) return;
 
-    display_character(processed, x, y, 0xFFFF, 0x0000, 2); // display string should be able to handle the null character case. he needs to check for the null character
-    x = x + 16;
+    if (processed == 0x0D) {
+      x = 0;
+      y += 16;
+    }
+    else {
+      display_character(processed, x, y, 0xFFFF, 0x0000, 2); // display string should be able to handle the null character case. he needs to check for the null character
+      x = x + 16;
+    }
+
     if (x == 320) {
         y = y + 16; 
         x = 0;
@@ -128,7 +126,8 @@ void printConvertedStr (uint8_t processed) { //
         y = 0;
         display_set_window(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
         display_clear(0x0000,DISPLAY_WIDTH,DISPLAY_HEIGHT);
-    }
+    } 
+
 }
 
 

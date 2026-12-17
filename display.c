@@ -22,7 +22,7 @@ void display_pin_config(void) {
     TRISBbits.TRISB3 = 0; // SCK
 
     __builtin_write_OSCCONL(OSCCON & 0xbf); // unlock PPS
-    RPOR0bits.RP1R = 10; // RP2 = SDO2 
+    RPOR0bits.RP1R = 10; // RP1 = SDO2 
     RPOR1bits.RP3R = 11; // RP3 = SCK2OUT
     RPOR2bits.RP4R = 18; // RP4 = OC1
     __builtin_write_OSCCONL(OSCCON | 0x40); // lock   PPS

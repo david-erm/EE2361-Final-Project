@@ -37,6 +37,9 @@ int main(void) {
     setup();
     while(1) {
         processBytes();
-        // display_character('a', 50, 80, 0xFFFF, 0x0000, 2);                      
+        // display_character(0xDB, 50, 80, 0xFFFF, 0x0000, 2);                      
+        // delay_ms(250);
+        // display_character('_', 50, 80, 0xFFFF, 0x0000, 2);                      
+        // delay_ms(250);
     }
 }
