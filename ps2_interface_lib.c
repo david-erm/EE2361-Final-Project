@@ -8,25 +8,23 @@
 
 #include "xc.h"
 
-#include "display.h"
-
 volatile uint8_t buffer[256] = {0}; //circular buffer for storing scan codes;
                                     //using a size of 256 allows for rollover without a bitmask
 volatile uint8_t endPos = 0;    //circular buffer tail
 volatile uint8_t readPos = 0;   //circular buffer head
 
-volatile uint8_t currByte = 0;  
-volatile uint8_t lastSentByte = 0;
+volatile uint8_t currByte = 0;  //the byte currently being sent with send_scan_code()
+volatile uint8_t lastSentByte = 0;  //the byte which was last sent with send_scan_code()
 volatile uint8_t bitPos = 255;  //start bit is considered position 255, wraps around to 0-7 for faster interrupt
 volatile uint8_t parityCounter = 0; //counts each 1 to make parity detection easier
 
-volatile uint8_t sendingByte = 0;   //set to 1 if code is being sent
+volatile uint8_t sendingByte = 0;   //set to 1 if code is actively being sent
 volatile uint8_t sendAttempts = 0;  //tracks the number of attempts have been made to send a bit
 
 
 uint8_t read_scan_code(void){
     if (readPos == endPos){
-        return 0x80;    //unused scan code in PS/2 to signify that the buffer is empty
+        return 0x80;    //unused scan code in PS/2 keyboard to signify that the buffer is empty
     }
     else {
         return(buffer[readPos++]);  //return actual scan code otherwise
@@ -60,7 +58,7 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
     _LATB7 = 0;
     _LATB8 = 0;
     
-    //TRISB7-8 = 1: PS/2-controlled
+    //TRISB7-8 = 1: PS/2-controlled/released
     //TRISB7-8 = 0: LOW for sending commands to the PS/2 device
     _TRISB7 = 1;    //CLOCK pin
     _TRISB8 = 1;    //DATA pin
@@ -101,7 +99,7 @@ void ps2_interface_setup(){ //sets up the PS/2 interface
 void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //triggers every negative PS/2 Clock edge
     _INT0IF = 0;
     
-    uint8_t dataPin = _RB8;
+    uint8_t dataPin = _RB8; //read data pin
     
     if(sendingByte == 0){   //if not currently sending a byte
         TMR5 = 0;   //reset TMR5 to 0 to reset inter-bit timer
@@ -109,14 +107,14 @@ void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //trigge
         _T5IE = 1;  //ensure TMR5 interrupt is enabled
         
         if (bitPos < 8){    //during data byte transmission, ordered first because it's the most common
-            currByte = currByte | (dataPin << bitPos++);
+            currByte = currByte | (dataPin << bitPos++);    //puts current data value into its currByte position
             parityCounter += dataPin;
         }
         
         else if (bitPos == 255){    //Start byte (should be LOW)
             currByte = 0;
             parityCounter = 0;
-            if(!dataPin){  //if start bit is actually LOW
+            if(!dataPin){   //if start bit is actually LOW
                 bitPos++;
             }
             else {
@@ -131,7 +129,7 @@ void __attribute__((__interrupt__,__auto_psv__)) _INT0Interrupt(void){  //trigge
                 currByte = 0;
                 bitPos = 255;
             }
-            else {
+            else {  //odd parity already
                 bitPos++;
             }
         }
@@ -196,7 +194,8 @@ void __attribute__((__interrupt__,__auto_psv__)) _T5Interrupt(void){
     _T5IF = 0;
     _T5IE = 0;
     
-    if (sendingByte == 0){  //if not currently sending a byte; triggers if too much time passes between bits, assumes code has failed
+    if (sendingByte == 0){  //if not currently sending a byte 
+                            //triggers if too much time passes between bits; indicates scan code transmission has failed
         currByte = 0;
         bitPos = 255;
         parityCounter = 0;
