@@ -132,6 +132,7 @@ uint8_t line_length[DISPLAY_HEIGHT / 16]  = {0};
 void printConvertedStr (uint8_t processed) { // 
     if (processed == 0) return;
 
+
     if (processed == 0x08) {
       if (x >= 16) {
         x -= 16;
@@ -149,14 +150,13 @@ void printConvertedStr (uint8_t processed) { //
       y += 16;
     }
     else {
+      if (x == 320) {
+          line_length[y / 16] = x / 16;
+          y = y + 16; 
+          x = 0;
+      }
       display_character(processed, x, y, 0xFFFF, 0x0000, 2); // display string should be able to handle the null character case. he needs to check for the null character
       x = x + 16;
-    }
-
-    if (x == 320) {
-        line_length[y / 16] = x / 16;
-        y = y + 16; 
-        x = 0;
     }
     
     if (y == 240)

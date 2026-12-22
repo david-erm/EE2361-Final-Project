@@ -116,20 +116,6 @@ void display_set_window(uint16_t xstart, uint16_t ystart, uint16_t xend, uint16_
     
 }
 
-void display_set_cursor(uint16_t x, uint16_t y) {
-    display_cmd(0, 0x2a);
-    display_cmd(1, x>>8);
-    display_cmd(1, x);
-    display_cmd(1, (DISPLAY_WIDTH-1)>>8);
-    display_cmd(1, (DISPLAY_WIDTH-1));
-
-    display_cmd(0, 0x2b);
-    display_cmd(1, y>>8);
-    display_cmd(1, y);
-    display_cmd(1, (DISPLAY_HEIGHT-1)>>8);
-    display_cmd(1, DISPLAY_HEIGHT-1);
-}
-
 void display_string(const uint8_t* str, uint16_t x, uint16_t y, uint16_t fg, uint16_t bg, uint16_t scale) {
     uint16_t len = strlen(str);
 
@@ -141,9 +127,6 @@ void display_string(const uint8_t* str, uint16_t x, uint16_t y, uint16_t fg, uin
     // rather than by character by character
     // TODO(david): Scaling could probably be implemented smarter than this
     for (int i = 0; i < 8*scale; i++) {
-
-        // FIX(david): Using len rather than strlen somehow breaks (maybe strlen takes enough time for smth to happen?)
-        // adding scale multiply fixed it somehow
         for (int c = 0; c < len; c++) {   
             for (int j = 0; j < 8*scale; j++) {
                 if (console_font_8x8[(str[c]*8)+(i/scale)] & (0x80 >> (j/scale))) {
